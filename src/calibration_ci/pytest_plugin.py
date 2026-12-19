@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import pytest
 
-from .compare import DEFAULT_POLICY, compare, load_jsonl
+from .compare import DEFAULT_POLICY, compare, load_records
 
 
 class CalibrationChecker:
     def check(self, baseline, current, n_boot: int = 1000, require_significance: bool = True, **thresholds):
         policy = thresholds or DEFAULT_POLICY
-        b = load_jsonl(baseline) if not isinstance(baseline, dict) else baseline
-        c = load_jsonl(current) if not isinstance(current, dict) else current
+        b = load_records(baseline) if not isinstance(baseline, dict) else baseline
+        c = load_records(current) if not isinstance(current, dict) else current
         res = compare(b, c, policy=policy, n_boot=n_boot, require_significance=require_significance)
         if res.regressed:
             pytest.fail("calibration regressed\n\n" + res.markdown(), pytrace=False)

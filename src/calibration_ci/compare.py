@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import random
@@ -74,20 +75,44 @@ class Comparison:
 
 def load_jsonl(path: str | Path) -> dict[str, tuple[int, float]]:
     """Read {id, correct, confidence} rows; returns id -> (correct, confidence)."""
-    out = {}
-    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
-        if not line.strip():
-            continue
-        row = json.loads(line)
+    lines = Path(path).read_text().splitlines()
+    return _records(path, ((n, n, json.loads(line)) for n, line in enumerate(lines, 1) if line.strip()))
+
+
+def load_records(path: str | Path) -> dict[str, tuple[int, float]]:
+    """Use CSV for .csv paths, preserving JSONL for existing extensionless inputs."""
+    if Path(path).suffix.lower() != ".csv":
+        return load_jsonl(path)
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
         try:
-            y, p = int(bool(row["correct"])), float(row["confidence"])
+            rows = ((n, reader.line_num, row) for n, row in enumerate(reader, 1))
+            return _records(path, rows, csv_input=True)
+        except csv.Error as e:
+            raise ValueError(f"{path}:{reader.line_num}: {e}") from None
+
+
+def _records(path, rows, *, csv_input=False):
+    out = {}
+    for n, line, row in rows:
+        try:
+            correct, confidence = row["correct"], row["confidence"]
         except KeyError as e:
-            raise ValueError(f"{path}:{n}: missing field {e}") from None
+            raise ValueError(f"{path}:{line}: missing field {e}") from None
+        if csv_input:
+            token = (correct or "").strip().lower()
+            if token not in ("0", "1", "true", "false"):
+                raise ValueError(f"{path}:{line}: expected 0, 1, true or false for correct")
+            correct = token in ("1", "true")
+        try:
+            y, p = int(bool(correct)), float(confidence)
+        except (TypeError, ValueError):
+            raise ValueError(f"{path}:{line}: invalid confidence {confidence!r}") from None
         if not 0.0 <= p <= 1.0:
-            raise ValueError(f"{path}:{n}: confidence {p} outside [0, 1]")
+            raise ValueError(f"{path}:{line}: confidence {p} outside [0, 1]")
         key = str(row.get("id", n))
         if key in out:
-            raise ValueError(f"{path}:{n}: duplicate id {key!r}")
+            raise ValueError(f"{path}:{line}: duplicate id {key!r}")
         out[key] = (y, p)
     if not out:
         raise ValueError(f"{path}: no rows")

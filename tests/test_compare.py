@@ -100,3 +100,42 @@ def test_svg_and_markdown_outputs(tmp_path):
     assert root.tag.endswith("svg")
     assert svg.read_text().count("<circle") >= 4
     assert "Calibration regression" in md.read_text()
+
+
+def test_csv_matches_jsonl_and_cli(tmp_path):
+    from calibration_ci import load_records
+
+    baseline = tmp_path / "base.jsonl"
+    current = tmp_path / "now.csv"
+    rows = [{"id": "a,1", "correct": True, "confidence": 0.9},
+            {"id": "b", "correct": False, "confidence": 0.2}]
+    rows.extend({"id": str(i), "correct": i % 2, "confidence": 0.5} for i in range(8))
+    baseline.write_text("\n".join(map(json.dumps, rows)))
+    extra = "".join(f"{i},{i % 2},0.5\n" for i in range(8))
+    current.write_text('id,correct,confidence\n"a,1",true,0.9\nb,false,0.2\n' + extra, encoding="utf-8-sig")
+    assert load_records(current) == load_records(baseline) == load_jsonl(baseline)
+    assert main(["report", str(current)]) == 0
+    assert main(["compare", "--baseline", str(baseline), "--current", str(current), "--boot", "0"]) == 0
+
+
+def test_csv_without_ids_numbers_data_rows_from_one(tmp_path):
+    from calibration_ci import load_records
+
+    path = tmp_path / "run.CSV"
+    path.write_text("correct,confidence\n0,0.1\n1,0.8\n")
+    assert load_records(path) == {"1": (0, 0.1), "2": (1, 0.8)}
+
+
+@pytest.mark.parametrize("data, message", [
+    ("correct,confidence\n", "no rows"),
+    ("id,correct,confidence\nx,1,.4\nx,0,.2", "duplicate id"),
+    ("correct,confidence\nyes,0.5", "correct"),
+    ("correct,confidence\ntrue,1.5", "outside"),
+    ("correct,confidence\n0", "confidence"),
+    ("correct,score\n1,0.9", "missing field"),
+])
+def test_csv_invalid_rows_are_cli_input_errors(tmp_path, capsys, data, message):
+    path = tmp_path / "invalid.csv"
+    path.write_text(data)
+    assert main(["report", str(path)]) == 2
+    assert message in capsys.readouterr().err

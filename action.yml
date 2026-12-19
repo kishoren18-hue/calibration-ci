@@ -7,10 +7,10 @@ branding:
 
 inputs:
   baseline:
-    description: "Path to the baseline JSONL (id, correct, confidence)"
+    description: "Path to the baseline JSONL or CSV (id, correct, confidence)"
     required: true
   current:
-    description: "Path to the candidate JSONL produced by this run"
+    description: "Path to the candidate JSONL or CSV produced by this run"
     required: true
   config:
     description: "Optional TOML/JSON policy file"

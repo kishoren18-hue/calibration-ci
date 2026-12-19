@@ -24,6 +24,21 @@ That output is real, produced from the example runs in `examples/`: accuracy is 
 
 ![Baseline vs current reliability diagram](docs/reliability.svg)
 
+## CSV inputs
+
+The CLI, action and pytest fixture accept a mix of JSONL and CSV paths.
+For `.csv` files, provide a UTF-8 header and one row per example:
+
+```csv
+id,correct,confidence
+case-1,true,0.93
+case-2,false,0.32
+```
+
+`correct` also accepts 1 and 0. Confidence must be between 0 and 1 inclusive.
+Without an `id` column, the first data row has ID 1. Use explicit, unique
+IDs when the two files may be ordered differently.
+
 ## Use it as a GitHub Action
 
 ```yaml
@@ -56,8 +71,8 @@ What you get on every pull request:
 
 | Input | Default | Meaning |
 |---|---|---|
-| `baseline` | required | baseline JSONL |
-| `current` | required | candidate JSONL |
+| `baseline` | required | baseline JSONL or CSV |
+| `current` | required | candidate JSONL or CSV |
 | `config` | none | TOML/JSON policy file |
 | `comment-on-pr` | `false` | post/update a PR comment |
 | `upload-diagram` | `true` | upload the diagram and JSON as an artifact |
