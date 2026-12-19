@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Read CSV and JSONL evaluation runs through `load_records`, the CLI, GitHub Action and pytest fixture.
+
 ## [0.2.0] - 2026-11-04
 
 ### Added

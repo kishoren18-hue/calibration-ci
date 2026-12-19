@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-from .compare import DEFAULT_POLICY, compare, load_jsonl
+from .compare import DEFAULT_POLICY, compare, load_records
 from .metrics import METRICS
 
 
@@ -42,7 +42,7 @@ def cmd_compare(a) -> int:
     opts = cfg.get("options", {})
     policy = cfg.get("thresholds", DEFAULT_POLICY)
     try:
-        base, cur = load_jsonl(a.baseline), load_jsonl(a.current)
+        base, cur = load_records(a.baseline), load_records(a.current)
         res = compare(
             base, cur, policy=policy,
             n_boot=int(a.boot if a.boot is not None else opts.get("n_boot", 1000)),
@@ -76,7 +76,7 @@ def cmd_compare(a) -> int:
 
 def cmd_report(a) -> int:
     try:
-        data = load_jsonl(a.path)
+        data = load_records(a.path)
     except (ValueError, FileNotFoundError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
